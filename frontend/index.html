@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps Counter — Nginx + Flask + Redis</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-stack">DOCKER COMPOSE STACK</span>
+        <h1>Contador de Acessos</h1>
+        <p class="subtitle">Nginx Proxy Reverso → Flask + Gunicorn (non-root) → Redis Persistente</p>
+      </div>
+      <div id="health-pill" class="health-pill checking" title="Status do endpoint /health">
+        <span class="dot"></span>
+        <span id="health-text">Verificando saúde...</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card hero-card">
+        <span class="label">TOTAL DE ACESSOS PERSISTIDOS NO REDIS</span>
+        <div id="visit-count" class="counter">--</div>
+        <p id="status-message" class="status-message">Conectando à API em /api/visits...</p>
+
+        <div class="actions">
+          <button id="btn-increment" class="btn btn-primary" type="button">
+            + Novo Acesso
+          </button>
+          <button id="btn-health" class="btn btn-secondary" type="button">
+            Checar /health
+          </button>
+          <button id="btn-reset" class="btn btn-danger" type="button">
+            Zerar Contador
+          </button>
+        </div>
+      </section>
+
+      <section class="telemetry-grid">
+        <article class="card metric-card">
+          <span class="label">PROXY REVERSO</span>
+          <strong class="metric-value">Nginx :80</strong>
+          <span class="metric-hint">Serve o frontend estático e roteia /api e /health</span>
+        </article>
+
+        <article class="card metric-card">
+          <span class="label">CONTÊINER BACKEND (HOSTNAME)</span>
+          <strong id="container-host" class="metric-value mono">--</strong>
+          <span class="metric-hint">Flask + Gunicorn rodando como appuser</span>
+        </article>
+
+        <article class="card metric-card">
+          <span class="label">BANCO DE DADOS</span>
+          <strong id="redis-host" class="metric-value mono">--</strong>
+          <span class="metric-hint">Redis 7 Alpine com volume AOF persistente</span>
+        </article>
+
+        <article class="card metric-card">
+          <span class="label">LATÊNCIA DA ÚLTIMA REQUISIÇÃO</span>
+          <strong id="api-latency" class="metric-value">-- ms</strong>
+          <span class="metric-hint">Tempo de ida e volta Nginx → Flask → Redis</span>
+        </article>
+      </section>
+
+      <section class="card logs-card">
+        <div class="logs-header">
+          <span class="label">LOG DE REQUISIÇÕES (SESSÃO ATUAL)</span>
+          <div class="endpoint-links">
+            <a href="/health" target="_blank" rel="noopener">GET /health</a>
+            <a href="/api/visits" target="_blank" rel="noopener">GET /api/visits</a>
+          </div>
+        </div>
+        <ul id="request-log" class="request-log"></ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Stack isolada em rede bridge interna (<code>rede-app</code>) · CI automatizado via GitHub Actions</span>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

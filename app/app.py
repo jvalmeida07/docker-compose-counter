@@ -1,4 +1,5 @@
 import os
+import socket
 from flask import Flask, jsonify
 import redis
 
@@ -18,29 +19,67 @@ cache = redis.Redis(
 
 
 @app.route("/")
+def api_info():
+    return jsonify(
+        {
+            "service": "docker-compose-counter-api",
+            "hostname": socket.gethostname(),
+            "endpoints": ["/api/visits", "/api/reset", "/health"],
+        }
+    ), 200
+
+
+@app.route("/api/visits", methods=["GET"])
 def contar_acessos():
     try:
         visitas = cache.incr("visitas")
     except redis.RedisError:
-        return (
-            "<h1>Serviço temporariamente indisponível</h1>"
-            "<p>Não foi possível conectar ao Redis.</p>",
-            503,
-        )
+        return jsonify({"error": "Redis indisponível"}), 503
 
-    return (
-        "<h1>Stack Docker Compose funcionando!</h1>"
-        f"<p>Total de acessos salvos no banco: <strong>{visitas}</strong></p>"
-    )
+    return jsonify(
+        {
+            "visits": visitas,
+            "hostname": socket.gethostname(),
+            "redis_host": redis_host,
+        }
+    ), 200
 
 
-@app.route("/health")
+@app.route("/api/reset", methods=["POST"])
+def resetar_acessos():
+    try:
+        cache.set("visitas", 0)
+    except redis.RedisError:
+        return jsonify({"error": "Redis indisponível"}), 503
+
+    return jsonify(
+        {
+            "visits": 0,
+            "hostname": socket.gethostname(),
+            "message": "Contador zerado com sucesso",
+        }
+    ), 200
+
+
+@app.route("/health", methods=["GET"])
 def health():
     try:
         cache.ping()
-        return jsonify({"status": "ok", "redis": "connected"}), 200
+        return jsonify(
+            {
+                "status": "ok",
+                "redis": "connected",
+                "hostname": socket.gethostname(),
+            }
+        ), 200
     except redis.RedisError:
-        return jsonify({"status": "error", "redis": "disconnected"}), 503
+        return jsonify(
+            {
+                "status": "error",
+                "redis": "disconnected",
+                "hostname": socket.gethostname(),
+            }
+        ), 503
 
 
 if __name__ == "__main__":

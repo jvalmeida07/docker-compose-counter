@@ -55,17 +55,27 @@ jobs:
           echo "Usuario no container: $CURRENT_USER"
           test "$CURRENT_USER" = "appuser"
 
-      - name: Validar /health e contador via Nginx (porta 80)
+      - name: Validar Frontend estatico no Nginx (porta 80)
+        run: |
+          curl -fsS http://localhost/ | grep -q "Contador de Acessos"
+          curl -fsS http://localhost/style.css | grep -q "hero-card"
+          curl -fsS http://localhost/app.js | grep -q "/api/visits"
+
+      - name: Validar /health e API via Nginx
         run: |
           curl -fsS http://localhost/health | grep -Eq '"status":[[:space:]]*"ok"'
-          curl -fsS http://localhost/ | grep -q "<strong>1</strong>"
-          curl -fsS http://localhost/ | grep -q "<strong>2</strong>"
+          curl -fsS http://localhost/api/visits | grep -Eq '"visits":[[:space:]]*1'
+          curl -fsS http://localhost/api/visits | grep -Eq '"visits":[[:space:]]*2'
 
       - name: Validar persistencia de dados apos docker compose down
         run: |
           docker compose down
           docker compose up -d --wait
-          curl -fsS http://localhost/ | grep -q "<strong>3</strong>"
+          curl -fsS http://localhost/api/visits | grep -Eq '"visits":[[:space:]]*3'
+
+      - name: Validar reset do contador (POST /api/reset)
+        run: |
+          curl -fsS -X POST http://localhost/api/reset | grep -Eq '"visits":[[:space:]]*0'
 
       - name: Exibir logs em caso de falha
         if: failure()
