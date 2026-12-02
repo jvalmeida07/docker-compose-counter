@@ -1,0 +1,31 @@
+services:
+  web:
+    build: ./app
+    container_name: app-contador
+    ports:
+      - "${APP_PORT}:5000"
+    environment:
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+    depends_on:
+      - banco-redis
+    networks:
+      - rede-app
+    restart: unless-stopped
+
+  banco-redis:
+    image: redis:7-alpine
+    container_name: banco-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - dados-redis:/data
+    networks:
+      - rede-app
+    restart: unless-stopped
+
+networks:
+  rede-app:
+    driver: bridge
+
+volumes:
+  dados-redis:
