@@ -1,0 +1,29 @@
+name: CD - Deploy Automatico na AWS EC2
+
+on:
+  workflow_run:
+    workflows: ["CI - Testes e Validacao Docker"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy via SSH na EC2
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+
+    steps:
+      - name: Conectar na EC2 e atualizar stack Docker Compose
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script_stop: true
+          script: |
+            cd ~/docker-compose-counter
+            git pull origin main
+            docker compose --profile monitoring up -d --build --wait
+            curl -fsS http://localhost/health
+            docker compose --profile monitoring ps
