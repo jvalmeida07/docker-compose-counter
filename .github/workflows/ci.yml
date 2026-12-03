@@ -44,7 +44,9 @@ jobs:
         run: cp .env.example .env
 
       - name: Validar sintaxe do docker-compose.yml
-        run: docker compose config --quiet
+        run: |
+          docker compose config --quiet
+          docker compose --profile monitoring config --quiet
 
       - name: Subir stack completa e aguardar healthchecks
         run: docker compose up -d --build --wait
@@ -54,6 +56,11 @@ jobs:
           CURRENT_USER=$(docker exec app-contador whoami)
           echo "Usuario no container: $CURRENT_USER"
           test "$CURRENT_USER" = "appuser"
+      
+      - name: Validar metricas Prometheus internas e nao expostas no Nginx
+        run: |
+          docker exec app-contador python -c "import urllib.request; body=urllib.request.urlopen('http://localhost:5000/metrics', timeout=2).read().decode(); assert 'app_http_requests_total' in body"
+          ! curl -fsS http://localhost/metrics | grep -q "app_http_requests_total"
 
       - name: Validar Frontend estatico no Nginx (porta 80)
         run: |

@@ -70,3 +70,13 @@ def test_health_erro_redis(client):
     assert data["status"] == "error"
     assert data["redis"] == "disconnected"
     assert "hostname" in data
+
+
+
+def test_metrics_endpoint(client):
+    response = client.get("/metrics")
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "app_http_requests_total" in body
+    assert "app_visits_current" in body
